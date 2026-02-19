@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="th" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trilingual Bingo Slots</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600&amp;family=Noto+Sans+SC:wght@400;600&amp;family=Noto+Sans+Thai:wght@400;600&amp;family=Poppins:wght@400;600;700&amp;family=Righteous&amp;display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    
+    /* Fonts */
+    .font-th { font-family: 'Noto Sans Thai', sans-serif; }
+    .font-cn { font-family: 'Noto Sans SC', sans-serif; }
+    .font-mm { font-family: 'Noto Sans Myanmar', sans-serif; }
+    .font-en { font-family: 'Poppins', sans-serif; }
+    .font-display { font-family: 'Righteous', cursive; }
+
+    /* Slot Machine Aesthetic */
+    .machine-bg {
+        background: radial-gradient(circle at center, #4ade80 0%, #059669 40%, #064e3b 100%);
+        box-shadow: inset 0 0 100px rgba(0,0,0,0.5);
+    }
+    
+    .slot-frame {
+        background: linear-gradient(135deg, #fcd34d 0%, #f59e0b 50%, #d97706 100%);
+        border-radius: 20px;
+        padding: 8px;
+        box-shadow: 
+            0 10px 20px rgba(0,0,0,0.5),
+            inset 0 2px 5px rgba(255,255,255,0.4),
+            inset 0 -2px 5px rgba(0,0,0,0.2);
+    }
+
+    .slot-screen {
+        background: #f0fdf4;
+        box-shadow: inset 0 5px 15px rgba(0,0,0,0.2);
+        border: 4px solid #065f46;
+        border-radius: 12px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    /* Shininess */
+    .shiny-btn {
+        background: linear-gradient(to bottom, #ef4444 0%, #dc2626 50%, #b91c1c 100%);
+        box-shadow: 
+            0 4px 0 #7f1d1d,
+            0 10px 10px rgba(0,0,0,0.3),
+            inset 0 1px 0 rgba(255,255,255,0.4);
+        transition: all 0.1s;
+    }
+    .shiny-btn:active {
+        transform: translateY(4px);
+        box-shadow: 
+            0 0 0 #7f1d1d,
+            inset 0 2px 5px rgba(0,0,0,0.3);
+    }
+    .shiny-btn:disabled {
+        background: #9ca3af;
+        box-shadow: none;
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    .reset-btn-style {
+        background: linear-gradient(to bottom, #3b82f6 0%, #2563eb 100%);
+        box-shadow: 0 4px 0 #1e40af;
+    }
+    .reset-btn-style:active {
+        transform: translateY(4px);
+        box-shadow: none;
+    }
+    
+    .master-btn-style {
+        background: linear-gradient(to bottom, #10b981 0%, #059669 100%);
+        box-shadow: 0 4px 0 #047857;
+    }
+    .master-btn-style:active {
+        transform: translateY(4px);
+        box-shadow: none;
+    }
+
+    /* Animations */
+    @keyframes win-pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+    }
+
+    .win-anim {
+        animation: win-pulse 0.5s ease-out;
+    }
+
+    /* History Scrollbar */
+    .history-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .history-scroll::-webkit-scrollbar-thumb {
+      background: #059669;
+      border-radius: 3px;
+    }
+
+    /* Language Tags */
+    .lang-tag {
+        font-size: 0.85rem;
+        padding: 4px 12px;
+        border-radius: 16px;
+        font-weight: bold;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 0.5rem;
+        display: inline-block;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .tag-cn { background-color: #fee2e2; color: #ef4444; border: 1px solid #fca5a5; }
+    .tag-en { background-color: #dbeafe; color: #3b82f6; border: 1px solid #93c5fd; }
+    .tag-mm { background-color: #dcfce7; color: #22c55e; border: 1px solid #86efac; }
+    
+    /* Modal */
+    .modal-enter {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+    .modal-enter-active {
+        opacity: 1;
+        transform: scale(1);
+        transition: opacity 0.2s, transform 0.2s;
+    }
+  </style>
+ </head>
+ <body class="h-full overflow-hidden font-th machine-bg text-gray-800">
+
+  <div id="app" class="w-full h-full flex flex-col items-center overflow-y-auto pb-8 relative">
+    
+    <!-- Top Bar: Logo & Reset -->
+    <header class="w-full max-w-4xl p-4 flex justify-between items-center z-10 gap-2">
+        <div class="flex items-center gap-2 bg-white/10 backdrop-blur-md p-2 pr-4 rounded-full border border-white/20 flex-1 md:flex-none overflow-hidden">
+            <div class="w-10 h-10 md:w-12 md:h-12 bg-white rounded-full flex-none flex items-center justify-center p-1 shadow-lg">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Hs_logo_mid.png/500px-Hs_logo_mid.png" alt="Logo" class="w-full h-full object-contain">
+            </div>
+            <div class="min-w-0">
+                <h1 class="font-display text-sm md:text-lg text-white leading-tight tracking-wider truncate" style="text-shadow: 2px 2px 0px rgba(0,0,0,0.2);">TRILINGUAL<br><span class="text-yellow-300">BINGO</span></h1>
+            </div>
+        </div>
+        
+        <div class="flex gap-2">
+             <!-- Master Board Button -->
+            <button id="master-board-btn" class="master-btn-style text-white w-10 h-10 md:w-auto md:px-4 md:py-2 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all" title="ตารางตรวจสอบ">
+                <span class="text-lg">▦</span> <span class="hidden md:inline">ตรวจสอบ</span>
+            </button>
+
+            <!-- Reset Button -->
+            <button id="reset-btn" class="reset-btn-style text-white w-10 h-10 md:w-auto md:px-4 md:py-2 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all" title="เริ่มใหม่">
+                <span class="text-lg">↺</span> <span class="hidden md:inline">เริ่มใหม่</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Game Area -->
+    <main class="flex-1 w-full max-w-2xl px-4 flex flex-col items-center justify-start mt-2">
+        
+        <!-- Slot Machine Screen -->
+        <div class="w-full relative slot-frame mb-6">
+            <!-- Decorative dots on frame -->
+            <div class="absolute top-2 left-2 w-2 h-2 rounded-full bg-white/50 animate-pulse"></div>
+            <div class="absolute top-2 right-2 w-2 h-2 rounded-full bg-white/50 animate-pulse" style="animation-delay: 0.5s"></div>
+            
+            <!-- Screen -->
+            <div class="slot-screen bg-white aspect-[4/3] md:aspect-[16/9] flex flex-col relative">
+                
+                <!-- Stats Overlay -->
+                <div class="absolute top-0 w-full flex justify-between px-4 py-2 text-xs font-bold text-gray-400 bg-gray-50 border-b border-gray-100 z-10">
+                    <div>คำศัพท์ในกอง: <span id="remaining-count" class="text-emerald-600 text-base">30</span></div>
+                    <div>ออกแล้ว: <span id="drawn-count" class="text-blue-600 text-base">0</span></div>
+                </div>
+
+                <!-- Content Area -->
+                <div id="display-area" class="flex-1 flex flex-col items-center justify-center p-4 pt-10 cursor-pointer w-full" onclick="toggleLanguage()">
+                    
+                    <!-- Start State -->
+                    <div id="start-message" class="text-center animate-bounce">
+                        <div class="text-6xl mb-2">🎰</div>
+                        <h2 class="text-2xl font-bold text-gray-400">กดปุ่มสีแดงเพื่อสุ่ม!</h2>
+                    </div>
+
+                    <!-- Slot Content (Hidden initially) -->
+                    <div id="slot-content" class="hidden flex-col items-center w-full h-full justify-center">
+                        
+                        <!-- Single Word Display (Refactored Layout: Absolute positioning for peripherals to maximize center space) -->
+                        <div class="w-full h-full relative flex flex-col items-center justify-center py-2 animate-fade-in">
+                            
+                            <!-- Language Badge (Absolute Top) -->
+                            <div class="absolute top-2 z-10">
+                                <span id="lang-badge" class="lang-tag tag-en">English</span>
+                            </div>
+                            
+                            <!-- Main Content Center (Flex Grow) -->
+                            <div class="flex-1 w-full flex flex-col items-center justify-center px-4 overflow-visible z-0 mt-6 mb-8">
+                                <!-- Main Word (Foreign) - Increased line-height and padding to prevent clipping -->
+                                <span id="main-word" class="text-4xl md:text-5xl lg:text-6xl font-bold break-words text-center leading-[1.8] py-2 transition-all duration-300">---</span>
+                                
+                                <!-- Thai Reading (Karaoke) -->
+                                <span id="sub-word" class="text-lg md:text-2xl text-gray-500 font-th font-semibold text-center mt-1">---</span>
+
+                                <!-- Thai Meaning -->
+                                <div class="mt-2 px-6 py-2 bg-yellow-50 rounded-xl border border-yellow-200 shadow-sm transform hover:scale-105 transition-transform">
+                                    <span id="thai-meaning" class="text-xl md:text-2xl font-bold text-yellow-700 font-th">---</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Audio Button (Absolute Right Bottom) -->
+                            <button id="audio-btn" class="absolute bottom-8 right-4 text-gray-400 hover:text-blue-500 transition-colors p-3 rounded-full hover:bg-white hover:shadow-md transform active:scale-95" onclick="event.stopPropagation(); speakCurrent()" title="ฟังเสียง">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 md:h-8 md:w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                                </svg>
+                            </button>
+
+                            <!-- Hint Text (Absolute Bottom Center) -->
+                            <div class="absolute bottom-2 w-full text-center">
+                                <p class="text-[10px] text-gray-400 opacity-60">(แตะที่หน้าจอเพื่อเปลี่ยนภาษา)</p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+            
+            <!-- Metallic Bottom Bar of Frame -->
+            <div class="h-2 w-1/3 mx-auto bg-black/20 rounded-full mt-2"></div>
+        </div>
+
+        <!-- Big Spin Button -->
+        <button id="spin-btn" class="shiny-btn w-full max-w-sm mx-auto text-white rounded-2xl py-6 px-8 flex items-center justify-center gap-4 mb-8 group relative overflow-hidden">
+            <!-- Shine effect -->
+            <div class="absolute top-0 left-0 w-full h-1/2 bg-white/20"></div>
+            
+            <span class="text-4xl filter drop-shadow-md group-hover:rotate-180 transition-transform duration-500">🎲</span>
+            <!-- Simplified Button Text -->
+            <span id="spin-btn-text" class="text-4xl font-display uppercase tracking-widest" style="text-shadow: 1px 1px 0 rgba(0,0,0,0.3);">SPIN!</span>
+        </button>
+
+        <!-- History Strip -->
+        <div class="w-full bg-black/20 backdrop-blur-sm rounded-xl p-3 border border-white/10">
+            <h3 class="text-white/80 font-bold text-xs uppercase mb-2 flex items-center gap-2">
+                <span class="w-2 h-2 bg-yellow-400 rounded-full animate-pulse"></span>
+                ประวัติการออกรางวัล (History)
+            </h3>
+            <div id="history-container" class="history-scroll w-full overflow-x-auto flex gap-2 pb-2 min-h-[90px]">
+                <div class="text-white/40 text-sm italic w-full text-center py-6">ยังไม่มีประวัติ</div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Master Board Modal -->
+    <div id="master-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <!-- Backdrop -->
+        <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="toggleMasterBoard()"></div>
+        
+        <!-- Modal Content -->
+        <div class="bg-white w-full max-w-4xl max-h-[90vh] rounded-3xl shadow-2xl z-10 flex flex-col overflow-hidden transform transition-all scale-95 opacity-0" id="master-modal-content">
+            <!-- Header -->
+            <div class="p-4 bg-emerald-600 text-white flex justify-between items-center shadow-md">
+                <h2 class="text-xl font-bold flex items-center gap-2">
+                    <span>▦</span> ตารางตรวจสอบ (Master Board)
+                </h2>
+                <button onclick="toggleMasterBoard()" class="text-white/80 hover:text-white text-2xl font-bold">&times;</button>
+            </div>
+            
+            <!-- Grid -->
+            <div class="flex-1 overflow-y-auto p-4 bg-gray-50">
+                <div id="master-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                    <!-- Items generated by JS -->
+                </div>
+            </div>
+            
+            <!-- Footer -->
+            <div class="p-4 bg-white border-t flex justify-between items-center text-sm text-gray-500">
+                <span>สีเขียว = ออกแล้ว</span>
+                <span id="master-progress">0/30</span>
+            </div>
+        </div>
+    </div>
+
+  </div>
+
+  <script>
+    // --- Data (Updated with provided list) ---
+    const vocabulary = [
+      // Household Items
+      { thai: "เครื่องซักผ้า", chinese: "洗衣机 (xǐ yī jī)", chinese_read: "สี่-อี-จี", english: "Washing machine", english_read: "วอช-ชิง-มะ-ชีน", myanmar: "အဝတ်လျှော်စက်", myanmar_read: "อะ-วุ-ลอ-แซะ", emoji: "🧺" },
+      { thai: "ตู้เย็น", chinese: "冰箱 (bīng xiāng)", chinese_read: "ปิง-เซียง", english: "Refrigerator", english_read: "รี-ฟริจ-เจอะ-เร-เตอร์", myanmar: "ရေခဲသေတ္တာ", myanmar_read: "เย-แค-ติต-ตา", emoji: "❄️" },
+      { thai: "แอร์", chinese: "空调 (kōng tiáo)", chinese_read: "คง-เถียว", english: "Air conditioner", english_read: "แอร์-คอน-ดิ-ชัน-เนอร์", myanmar: "အဲယားကွန်း", myanmar_read: "แอ-ยา-กูน", emoji: "❄️" },
+      { thai: "คอมพิวเตอร์", chinese: "电脑 (diàn nǎo)", chinese_read: "เตี้ยน-เหน่า", english: "Computer", english_read: "คอม-พิว-เตอร์", myanmar: "ကွန်ပျူတာ", myanmar_read: "กอม-พยู-ตา", emoji: "💻" },
+      { thai: "เครื่องคิดเลข", chinese: "计算器 (jì suàn qì)", chinese_read: "จี้-ซ่วน-ชี่", english: "Calculator", english_read: "แคล-คู-เล-เตอร์", myanmar: "ဂဏန်းပေါင်းစက်", myanmar_read: "กะ-นัน-ปาว-แซะ", emoji: "🔢" },
+      { thai: "กรรไกร", chinese: "剪刀 (jiǎn dāo)", chinese_read: "เจี่ยน-ตาว", english: "Scissors", english_read: "ซิส-เซอร์ส", myanmar: "ကတ်ကြေး", myanmar_read: "กัต-จี", emoji: "✂️" },
+      { thai: "โทรศัพท์มือถือ", chinese: "手机 (shǒu jī)", chinese_read: "โส่ว-จี", english: "Mobile phone", english_read: "โม-ไบล์-โฟน", myanmar: "လက်ကိုင်ဖုန်း", myanmar_read: "เล้ก-ก่าย-โฟน", emoji: "📱" },
+      { thai: "ดินสอ", chinese: "铅笔 (qiān bǐ)", chinese_read: "เชียน-ปี่", english: "Pencil", english_read: "เพน-ซิล", myanmar: "ခဲတံ", myanmar_read: "แค-ดัน", emoji: "✏️" },
+      { thai: "กระดาษ", chinese: "纸 (zhǐ)", chinese_read: "จื่อ", english: "Paper", english_read: "เพ-เพอร์", myanmar: "စက္ကူ", myanmar_read: "แซะ-กู", emoji: "📄" },
+      { thai: "ปากกา", chinese: "笔 (bǐ)", chinese_read: "ปี่", english: "Pen", english_read: "เพ็น", myanmar: "ဘောပင်", myanmar_read: "บอ-เป็น", emoji: "🖊️" },
+      
+      // Animals
+      { thai: "หมู", chinese: "猪 (zhū)", chinese_read: "จู", english: "Pig", english_read: "พิก", myanmar: "ဝက်", myanmar_read: "เวะ", emoji: "🐷" },
+      { thai: "สุนัข", chinese: "狗 (gǒu)", chinese_read: "โก่ว", english: "Dog", english_read: "ด็อก", myanmar: "ခွေး", myanmar_read: "เคว", emoji: "🐕" },
+      { thai: "ไก่", chinese: "鸡 (jī)", chinese_read: "จี", english: "Chicken", english_read: "ชิก-เกน", myanmar: "ကြက်", myanmar_read: "เจ๊ะ", emoji: "🐔" },
+      { thai: "เป็ด", chinese: "鸭 (yā)", chinese_read: "ยา", english: "Duck", english_read: "ดั๊ก", myanmar: "ဘဲ", myanmar_read: "แบ", emoji: "🦆" },
+      { thai: "ช้าง", chinese: "大象 (dà xiàng)", chinese_read: "ต้า-เซี่ยง", english: "Elephant", english_read: "เอล-เล-เฟนต์", myanmar: "ဆင်", myanmar_read: "ซิน", emoji: "🐘" },
+      { thai: "นกยูง", chinese: "孔雀 (kǒng què)", chinese_read: "ขง-เชวี่ย", english: "Peacock", english_read: "พี-ค็อก", myanmar: "ဒေါင်း", myanmar_read: "ดาวน์", emoji: "🦚" },
+      { thai: "ผีเสื้อ", chinese: "蝴蝶 (hú dié)", chinese_read: "หู-เตี๋ย", english: "Butterfly", english_read: "บัต-เตอร์-ฟลาย", myanmar: "လိပ်ပြာ", myanmar_read: "เลก-ปยา", emoji: "🦋" },
+      { thai: "ม้าลาย", chinese: "斑马 (bān mǎ)", chinese_read: "ปาน-หม่า", english: "Zebra", english_read: "ซี-บรา", myanmar: "မြင်းကျား", myanmar_read: "มยิง-จา", emoji: "🦓" },
+      { thai: "หงส์", chinese: "天鹅 (tiān é)", chinese_read: "เทียน-เอ๋อ", english: "Swan", english_read: "สวอน", myanmar: "ငန်း", myanmar_read: "ง้าน", emoji: "🦢" },
+      { thai: "จระเข้", chinese: "鳄鱼 (è yú)", chinese_read: "เอ้อ-อวี๋", english: "Crocodile", english_read: "คร็อก-โค-ไดล์", myanmar: "မိကျောင်း", myanmar_read: "มิ-จาว", emoji: "🐊" },
+
+      // Vegetables & Fruits
+      { thai: "ผักกาดขาว", chinese: "白菜 (bái cài)", chinese_read: "ป๋าย-ไช่", english: "Chinese cabbage", english_read: "ไช-นีส-แคบ-เบจ", myanmar: "မုန်ညင်းဖြူ", myanmar_read: "มุน-ญิน-พยู", emoji: "🥬" },
+      { thai: "ผักบุ้ง", chinese: "空心菜 (kōng xīn cài)", chinese_read: "คง-ซิน-ไช่", english: "Morning glory", english_read: "มอร์-นิง-กลอ-รี", myanmar: "ကန်စွန်းရွက်", myanmar_read: "กาน-ซุน-ยเวะ", emoji: "🌿" },
+      { thai: "มะระ", chinese: "苦瓜 (kǔ guā)", chinese_read: "ขู่-กวา", english: "Bitter gourd", english_read: "บิต-เตอร์-กอร์ด", myanmar: "ကြက်ဟင်းခါးသီး", myanmar_read: "เจ๊ะ-ฮิน-คา-ตี", emoji: "🥒" },
+      { thai: "มะเขือเทศ", chinese: "西红柿 (xī hóng shì)", chinese_read: "ซี-หง-ซื่อ", english: "Tomato", english_read: "โท-เม-โท", myanmar: "ခရမ်းချဉ်သီး", myanmar_read: "ขะ-ยาน-ชิน-ตี", emoji: "🍅" },
+      { thai: "แตงกวา", chinese: "黄瓜 (huáng guā)", chinese_read: "หวาง-กวา", english: "Cucumber", english_read: "คิว-คัม-เบอร์", myanmar: "သခွားသီး", myanmar_read: "ตะ-กวา-ตี", emoji: "🥒" },
+      { thai: "ข้าวโพด", chinese: "玉米 (yù mǐ)", chinese_read: "ยวี่-หมี่", english: "Corn", english_read: "คอร์น", myanmar: "ပြောင်းဖူး", myanmar_read: "เปย้า-พู", emoji: "🌽" },
+      { thai: "ฝรั่ง", chinese: "番石榴 (fān shí liú)", chinese_read: "ฟาน-สือ-หลิว", english: "Guava", english_read: "กวา-วา", myanmar: "မာလကာသီး", myanmar_read: "มา-ละ-กา-ตี", emoji: "🍐" },
+      { thai: "องุ่น", chinese: "葡萄 (pú táo)", chinese_read: "ผู-เถา", english: "Grape", english_read: "เกรป", myanmar: "စပျစ်သီး", myanmar_read: "สะ-ปยิ-ตี", emoji: "🍇" },
+      { thai: "แก้วมังกร", chinese: "火龙果 (huǒ lóng guǒ)", chinese_read: "หั่ว-หลง-กั่ว", english: "Dragon fruit", english_read: "ดรา-กอน-ฟรุต", myanmar: "နဂါးမောက်သီး", myanmar_read: "นะ-กา-เมาก์-ตี", emoji: "🥝" },
+      { thai: "เงาะ", chinese: "红毛丹 (hóng máo dān)", chinese_read: "หง-เหมา-ตัน", english: "Rambutan", english_read: "แรม-บู-แทน", myanmar: "ကြက်မောက်သီး", myanmar_read: "เจ๊ะ-เมาก์-ตี", emoji: "🔴" }
+    ];
+
+    // --- State ---
+    let deck = [];
+    let drawn = [];
+    let currentCard = null;
+    let currentLangKey = 'english'; // 'chinese', 'english', 'myanmar'
+    let isSpinning = false;
+    
+    // --- DOM Elements ---
+    const els = {
+        remainingCount: document.getElementById('remaining-count'),
+        drawnCount: document.getElementById('drawn-count'),
+        startMessage: document.getElementById('start-message'),
+        slotContent: document.getElementById('slot-content'),
+        mainWord: document.getElementById('main-word'),
+        subWord: document.getElementById('sub-word'),
+        thaiMeaning: document.getElementById('thai-meaning'),
+        langBadge: document.getElementById('lang-badge'),
+        historyContainer: document.getElementById('history-container'),
+        spinBtn: document.getElementById('spin-btn'),
+        spinBtnText: document.getElementById('spin-btn-text'),
+        resetBtn: document.getElementById('reset-btn'),
+        displayArea: document.getElementById('display-area'),
+        audioBtn: document.getElementById('audio-btn'),
+        masterModal: document.getElementById('master-modal'),
+        masterModalContent: document.getElementById('master-modal-content'),
+        masterGrid: document.getElementById('master-grid'),
+        masterProgress: document.getElementById('master-progress'),
+        masterBtn: document.getElementById('master-board-btn')
+    };
+
+    const LANG_CONFIG = {
+        chinese: { label: 'Chinese', class: 'tag-cn', font: 'font-cn', color: 'text-red-600' },
+        english: { label: 'English', class: 'tag-en', font: 'font-en', color: 'text-blue-600' },
+        myanmar: { label: 'Myanmar', class: 'tag-mm', font: 'font-mm', color: 'text-green-600' }
+    };
+    
+    // --- Sound Effects using Web Audio API ---
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    
+    function playTone(freq, type, duration) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function playSpinSound() {
+        // Rapid ticks
+        playTone(400 + Math.random() * 200, 'square', 0.05);
+    }
+
+    function playWinSound() {
+        // Ding-dong!
+        setTimeout(() => playTone(600, 'sine', 0.5), 0);
+        setTimeout(() => playTone(800, 'sine', 1.0), 200);
+    }
+
+    // --- Logic ---
+
+    function initGame() {
+        deck = [...vocabulary];
+        drawn = [];
+        currentCard = null;
+        isSpinning = false;
+        
+        // Reset UI
+        els.remainingCount.textContent = deck.length;
+        els.drawnCount.textContent = 0;
+        els.historyContainer.innerHTML = '<div class="text-white/40 text-sm italic w-full text-center py-6">ยังไม่มีประวัติ</div>';
+        
+        els.startMessage.classList.remove('hidden');
+        els.slotContent.classList.add('hidden');
+        els.spinBtn.disabled = false;
+        
+        // Reset button text to single line "SPIN!"
+        els.spinBtnText.textContent = "SPIN!";
+        els.spinBtnText.className = "text-4xl font-display uppercase tracking-widest";
+        
+        els.spinBtn.classList.remove('grayscale');
+    }
+
+    function spinSlot() {
+        if (deck.length === 0 || isSpinning) return;
+        
+        isSpinning = true;
+        els.spinBtn.disabled = true;
+        els.startMessage.classList.add('hidden');
+        els.slotContent.classList.remove('hidden');
+        els.slotContent.classList.remove('win-anim');
+
+        // Random pick for result
+        const finalIndex = Math.floor(Math.random() * deck.length);
+        const finalCard = deck[finalIndex];
+        
+        // Random starting language for the result
+        const langKeys = ['chinese', 'english', 'myanmar'];
+        const finalLang = langKeys[Math.floor(Math.random() * langKeys.length)];
+
+        // Slot Animation Variables
+        let iterations = 0;
+        const totalIterations = 15; // How many flips before stopping
+        const intervalTime = 100; // Speed of flip
+
+        const spinInterval = setInterval(() => {
+            playSpinSound(); // Sound Effect
+            
+            // Show random temp card & random language
+            const tempCard = vocabulary[Math.floor(Math.random() * vocabulary.length)];
+            const tempLang = langKeys[Math.floor(Math.random() * langKeys.length)];
+            
+            updateDisplay(tempCard, tempLang, true); // true = blur effect
+            iterations++;
+
+            if (iterations >= totalIterations) {
+                clearInterval(spinInterval);
+                finishSpin(finalCard, finalIndex, finalLang);
+            }
+        }, intervalTime);
+    }
+
+    function finishSpin(card, index, lang) {
+        // Stop spinning visual
+        playWinSound(); // Win Sound
+        updateDisplay(card, lang, false);
+        els.slotContent.classList.add('win-anim');
+        
+        // Update State
+        currentCard = card;
+        currentLangKey = lang;
+        deck.splice(index, 1);
+        drawn.unshift(card);
+
+        // Update UI Stats
+        els.remainingCount.textContent = deck.length;
+        els.drawnCount.textContent = drawn.length;
+
+        // Add to history
+        addToHistory(card);
+
+        // Re-enable button
+        isSpinning = false;
+        
+        if (deck.length === 0) {
+            els.spinBtn.disabled = true;
+            els.spinBtn.classList.add('grayscale');
+            els.spinBtnText.textContent = "หมดกองแล้ว!";
+            els.spinBtnText.className = "text-2xl font-bold";
+        } else {
+            els.spinBtn.disabled = false;
+        }
+    }
+
+    function updateDisplay(card, langKey, blur) {
+        const config = LANG_CONFIG[langKey];
+        
+        // Apply blur to the main word
+        if (blur) {
+             els.mainWord.style.filter = 'blur(6px)';
+             els.mainWord.style.opacity = '0.5';
+             els.mainWord.style.transform = 'scale(0.9)';
+             
+             els.subWord.style.opacity = '0.5';
+             els.thaiMeaning.style.opacity = '0.5';
+        } else {
+             els.mainWord.style.filter = 'none';
+             els.mainWord.style.opacity = '1';
+             els.mainWord.style.transform = 'scale(1)';
+             
+             els.subWord.style.opacity = '1';
+             els.thaiMeaning.style.opacity = '1';
+        }
+        
+        // Set Badge
+        els.langBadge.textContent = config.label;
+        els.langBadge.className = `lang-tag ${config.class}`;
+        
+        // Set Main Word (Foreign Language)
+        els.mainWord.textContent = card[langKey];
+        // Adjusted classes: 
+        // 1. Slightly reduced max size (text-6xl) to fit better on all screens
+        // 2. leading-[1.8] specific huge line height for tall scripts
+        // 3. Removed line-clamp to allow full wrapping
+        els.mainWord.className = `text-4xl md:text-5xl lg:text-6xl font-bold break-words text-center leading-[1.8] py-2 transition-all duration-200 ${config.font} ${config.color}`;
+        
+        // Set Sub Word (Thai Reading)
+        els.subWord.textContent = card[langKey + '_read'];
+        
+        // Set Thai Meaning
+        els.thaiMeaning.textContent = card.thai;
+    }
+
+    function toggleLanguage() {
+        if (!currentCard || isSpinning) return;
+        
+        const langKeys = ['chinese', 'english', 'myanmar'];
+        const currentIndex = langKeys.indexOf(currentLangKey);
+        const nextIndex = (currentIndex + 1) % langKeys.length;
+        currentLangKey = langKeys[nextIndex];
+        
+        updateDisplay(currentCard, currentLangKey, false);
+    }
+
+    function addToHistory(card) {
+        if (drawn.length === 1) {
+            els.historyContainer.innerHTML = '';
+        }
+
+        const item = document.createElement('div');
+        item.className = 'flex-shrink-0 w-24 h-20 bg-white rounded-lg shadow border border-gray-200 flex flex-col items-center justify-center cursor-pointer hover:scale-105 transition-transform relative overflow-hidden p-1';
+        
+        item.onclick = () => {
+            if (!isSpinning) {
+                currentCard = card;
+                currentLangKey = 'english'; 
+                updateDisplay(card, 'english', false);
+                
+                els.startMessage.classList.add('hidden');
+                els.slotContent.classList.remove('hidden');
+            }
+        };
+        
+        item.innerHTML = `
+            <div class="text-3xl mb-1">${card.emoji}</div>
+            <div class="text-[10px] leading-tight font-bold text-gray-500 font-en text-center truncate w-full px-1">
+                ${card.english}
+            </div>
+        `;
+        
+        els.historyContainer.insertBefore(item, els.historyContainer.firstChild);
+    }
+
+    function speakCurrent() {
+        if (!currentCard) return;
+        const utterance = new SpeechSynthesisUtterance();
+        
+        if (currentLangKey === 'chinese') {
+            // Remove pinyin from speech text to avoid weird pronunciation if browser tries to read brackets
+            let speakText = currentCard.chinese.split('(')[0];
+            utterance.text = speakText;
+            utterance.lang = 'zh-CN';
+        } else if (currentLangKey === 'english') {
+            utterance.text = currentCard.english;
+            utterance.lang = 'en-US';
+        } else {
+             // For Myanmar, browser support is limited, we might just try.
+             // Or leave silent as per previous steps. 
+             return; 
+        }
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utterance);
+    }
+
+    // --- Master Board Logic ---
+    function toggleMasterBoard() {
+        const isHidden = els.masterModal.classList.contains('hidden');
+        if (isHidden) {
+            renderMasterGrid();
+            els.masterModal.classList.remove('hidden');
+            // Small delay for animation
+            setTimeout(() => {
+                els.masterModalContent.classList.remove('scale-95', 'opacity-0');
+            }, 10);
+        } else {
+            els.masterModalContent.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                els.masterModal.classList.add('hidden');
+            }, 200);
+        }
+    }
+
+    function renderMasterGrid() {
+        els.masterGrid.innerHTML = '';
+        
+        // Count how many drawn
+        const drawnSet = new Set(drawn.map(c => c.thai));
+        els.masterProgress.textContent = `${drawnSet.size}/${vocabulary.length}`;
+
+        vocabulary.forEach(card => {
+            const isDrawn = drawnSet.has(card.thai);
+            const item = document.createElement('div');
+            item.className = `p-2 rounded-lg border flex flex-col items-center justify-center text-center gap-1 transition-all ${
+                isDrawn 
+                ? 'bg-emerald-100 border-emerald-300 text-emerald-800 shadow-sm transform scale-105' 
+                : 'bg-white border-gray-200 text-gray-400 opacity-60'
+            }`;
+            
+            item.innerHTML = `
+                <div class="text-2xl">${card.emoji}</div>
+                <div class="text-xs font-bold font-th leading-tight">${card.thai}</div>
+                <div class="text-[10px] font-en leading-tight">${card.english}</div>
+            `;
+            els.masterGrid.appendChild(item);
+        });
+    }
+
+    // --- Listeners ---
+    els.spinBtn.addEventListener('click', spinSlot);
+    els.masterBtn.addEventListener('click', toggleMasterBoard);
+    
+    els.resetBtn.addEventListener('click', () => {
+        if (deck.length < vocabulary.length) {
+             if(confirm("ต้องการเริ่มเกมใหม่หรือไม่?")) {
+                 initGame();
+             }
+        } else {
+             initGame();
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && !els.spinBtn.disabled && els.masterModal.classList.contains('hidden')) {
+            e.preventDefault();
+            spinSlot();
+        }
+    });
+    
+    // Prevent double tap zoom on mobile
+    els.displayArea.addEventListener('dblclick', function(event) {
+        event.preventDefault();
+    });
+
+    // Start
+    initGame();
+  </script>
+ </body>
+</html>
